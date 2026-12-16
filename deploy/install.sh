@@ -23,11 +23,14 @@ fi
 if [[ -e $root && ! -f $root/.meow-inn ]]; then echo '目录已占用'; exit 1; fi
 install -d -m755 "$root" "$root/releases" "$root/acme"
 touch "$root/.meow-inn"
-tag=$(sha256sum public/index.html|cut -c1-20)
+tag=$(sha256sum SHA256SUMS|cut -c1-20)
 dest="$root/releases/$tag"
 install -d -m755 "$dest"
-install -m644 public/index.html "$dest/index.html.tmp"
-mv -f "$dest/index.html.tmp" "$dest/index.html"
+files=(index.html health.html cover.jpg sea.jpg lobby.mp3)
+for file in "${files[@]}"; do
+ install -m644 "public/$file" "$dest/$file.tmp"
+ mv -f "$dest/$file.tmp" "$dest/$file"
+done
 prev=$(readlink "$root/current" || true)
 switch(){ ln -sfn "$1" "$root/.next"; mv -Tf "$root/.next" "$root/current"; }
 restore(){
@@ -61,9 +64,18 @@ nginx -t
 nginx -s reload
 scheme=http;port=80
 if [[ $tls == 1 ]]; then scheme=https;port=443; fi
+verify_site(){
+ local file path
+ for file in "${files[@]}"; do
+  path=$file
+  if [[ $file == index.html ]]; then path=''; fi
+  curl --noproxy '*' -fsS --max-time 5 --resolve "$domain:$port:127.0.0.1" "$scheme://$domain/$path" -o "$work/served" || return 1
+  cmp -s "public/$file" "$work/served" || return 1
+ done
+}
 for attempt in 1 2 3 4 5; do
  sleep 1
- if curl --noproxy '*' -fsS --max-time 5 --resolve "$domain:$port:127.0.0.1" "$scheme://$domain/" -o "$work/served" && cmp -s public/index.html "$work/served"; then
+ if verify_site; then
   trap - ERR
   echo "本机站点校验成功 $scheme://$domain/ 版本 $tag"
   if [[ $tls == 0 ]]; then echo "待解析和端口 80 验证后，运行 sudo bash deploy/https.sh"; fi

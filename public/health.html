@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>猫猫旅店 · 启动检查</title>
+<style>body{background:#fff7e9;color:#59392c;font:17px/1.6 sans-serif;max-width:26em;margin:8vh auto;padding:0 6%}h1{font-size:25px}p{border-bottom:1px solid #eddac8;padding-bottom:8px}a{display:inline-block;background:#14675b;color:white;padding:10px 14px;border-radius:14px;text-decoration:none}canvas{vertical-align:middle}</style>
+<h1>猫猫旅店 · 启动检查</h1>
+<p>检测页已打开 · RC6A</p>
+<p id="js">脚本尚未运行，请确认浏览器允许 JavaScript</p>
+<p><canvas width="18" height="18" id="c"></canvas> <span id="draw">画布待检查</span></p>
+<p id="home">首页待检查</p><p id="cover">封面待检查</p><p id="sea">房间背景待检查</p>
+<a href="./?lite=1">轻量模式</a> <a href="./?v=rc6a">正常模式</a>
+<script>
+(function(){
+ function label(id,text){document.getElementById(id).textContent=text}
+ label('js','脚本正常 · '+innerWidth+' × '+innerHeight+' · '+(window.PointerEvent?'指针输入':'兼容输入'))
+ try{
+  var c=document.getElementById('c').getContext('2d')
+  c.fillStyle='#14675b';c.fillRect(0,0,18,18)
+  label('draw',c.getImageData(0,0,1,1).data[3]?'画布可用，请确认左侧有绿块':'画布绘制异常')
+ }catch(e){label('draw','画布不可用')}
+ function monitor(id,name){
+  var done=false
+  setTimeout(function(){if(!done)label(id,name+'超过 8 秒仍未完成')},8000)
+  return function(result){done=true;label(id,name+result)}
+ }
+ function image(id,name){
+  var img=new Image(),finish=monitor(id,name)
+  img.onload=function(){finish('正常')};img.onerror=function(){finish('加载失败')};img.src='./'+id+'.jpg'
+ }
+ var finish=monitor('home','首页')
+ try{
+  var req=new XMLHttpRequest()
+  req.open('GET','./?v=rc6a',true)
+  req.onload=function(){finish(req.status!==200?'返回 '+req.status:req.responseText.indexOf('RC6A')<0?'版本不符':'正常')}
+  req.onerror=function(){finish('连接失败')};req.send()
+ }catch(e){finish('无法检测')}
+ image('cover','封面');image('sea','房间背景')
+})()
+</script></html>
